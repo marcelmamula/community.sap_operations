@@ -19,6 +19,8 @@ changes:
     paths:
       # Remove all unsupported role paths.
       - "roles/sap_rfc"
+      # Upstream workflows must not be pushed: GITHUB_TOKEN is refused for '.github/workflows'.
+      - ".github/workflows"
 
 
   - type: remove_lines
