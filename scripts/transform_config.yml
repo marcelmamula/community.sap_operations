@@ -10,44 +10,62 @@
 # - remove_yaml_list_items - Removes specific items from a list in the specified YAML files matching specified glob patterns.
 
 changes:
-  # Main collection changes
 
   - type: remove_paths
-    # Remove all unsupported roles.
     paths:
-      - "roles/sap_rfc"  # Deprecated role.
+      # Remove all unsupported role paths.
+      - "roles/sap_rfc"
 
+  # Remove specific lines from README.md and all role README.md files.
   - type: remove_lines
-    # Remove specific lines from README.md and all role README.md files.
-    # This is used to clean up any mention of unsupported roles and leftover Ansible Lint markers.
     files:
       - "README.md"
       - "roles/*/README.md"
     patterns:
-      - "\\[Ansible Lint"
+      - "\\[Ansible Lint"  # Linter is not needed in downstream.
+      - "ansible-galaxy collection install community.sap_operations"  # Remove installation instructions.
 
+  # Replace specific text strings in galaxy.yml.
   - type: replace_text
-    # Replace specific text strings in galaxy.yml and README.md files.
-    # This is used to update the namespace and repository links from 'community' to 'suse'.
     files:
       - "galaxy.yml"
-      - "README.md"
     replacements:
       - { find: "namespace: community", replace: "namespace: suse" }
-      - { find: "github.com/sap-linuxlab/community", replace: "github.com/SUSE/community" }
+      - { find: "repository.*", replace: "repository: https://github.com/SUSE/community.sap_operations" }
       - { find: "documentation:.*", replace: "documentation: https://github.com/SUSE/community.sap_operations/blob/main/README.md" }
+      - { find: "issues:.*", replace: "issues: https://github.com/SUSE/community.sap_operations/issues" }
 
+  # Replace specific text strings in collection README.md.
+  - type: replace_text
+    files:
+      - "README.md"
+      - "roles/*/README.md"
+    replacements:
+      - { find: "community.sap_operations Ansible Collection", replace: "suse.sap_operations Ansible Collection" }
+      - { find: "github.com/sap-linuxlab/community", replace: "github.com/SUSE/community" }
+      - { find: "community.sap_install.", replace: "suse.sap_install." }
+
+  # Replace specific text strings in role README.md files.
+  - type: replace_text
+    files:
+      - "README.md"
+      - "roles/*/README.md"
+    replacements:
+      - { find: "# community.sap_operations Ansible Collection", replace: "# suse.sap_operations Ansible Collection" }  # Collection name
+      - { find: "name: community.sap_operations.", replace: "name: suse.sap_operations." }  # Namespace in readme examples
+
+  # Update the 'authors' key in galaxy.yml to 'SUSE'.
   - type: update_yaml_key
-    # Update the 'authors' key in galaxy.yml to 'SUSE'.
     files:
       - "galaxy.yml"
     key: "authors"
     value:
       - SUSE
 
+  # Update the 'build_ignore' key in galaxy.yml to ignore specific files and directories during the build process.
+  # This is used to exclude test files, git directories, linting configuration files, and workflows.
   - type: update_yaml_key
-    # Update the 'build_ignore' key in galaxy.yml to ignore specific files and directories during the build process.
-    # This is used to exclude test files, git directories, linting configuration files, and workflows.
+
     files:
       - "galaxy.yml"
     key: "build_ignore"
