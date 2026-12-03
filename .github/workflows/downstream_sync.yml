@@ -145,6 +145,8 @@ jobs:
         with:
           ansible-core-version: ${{ matrix.ansible }}
           testing-type: sanity
+          # Use the transformed branch cloned above, not a fresh checkout of this repository.
+          collection-src-directory: .
 
   # Nothing is pushed before lint and sanity passed. A dry run stops here.
   publish:
