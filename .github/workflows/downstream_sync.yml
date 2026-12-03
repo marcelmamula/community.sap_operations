@@ -138,7 +138,9 @@ jobs:
       - name: Check out the transformed branch
         env:
           BRANCH: ${{ needs.prepare-transform.outputs.new_branch }}
-        run: git clone --quiet --branch "$BRANCH" "$RUNNER_TEMP/bundle/transformed.bundle" .
+        # NOTE: The action copies the collection into 'ansible_collections/', so the
+        #       clone must not be the workspace root, or the copy would include itself.
+        run: git clone --quiet --branch "$BRANCH" "$RUNNER_TEMP/bundle/transformed.bundle" collection
 
       - name: ansible-test - sanity
         uses: ansible-community/ansible-test-gh-action@release/v1
@@ -146,7 +148,7 @@ jobs:
           ansible-core-version: ${{ matrix.ansible }}
           testing-type: sanity
           # Use the transformed branch cloned above, not a fresh checkout of this repository.
-          collection-src-directory: .
+          collection-src-directory: collection
 
   # Nothing is pushed before lint and sanity passed. A dry run stops here.
   publish:
