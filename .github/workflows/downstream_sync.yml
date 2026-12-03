@@ -1,4 +1,4 @@
-name: Sync Upstream & Transform
+name: Sync Upstream and Transform Downstream
 
 on:
   schedule:

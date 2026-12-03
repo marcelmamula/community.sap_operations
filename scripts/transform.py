@@ -99,6 +99,10 @@ def remove_lines(build_dir, files_patterns, patterns):
         ```
     """
 
+    # Patterns that match nothing are only reported, because a shared configuration
+    # can contain patterns that do not apply to every collection.
+    match_counts = {pattern: 0 for pattern in patterns}
+
     for file_pattern in files_patterns:
         full_pattern = os.path.join(build_dir, file_pattern)
         for file_path in glob.glob(full_pattern):
@@ -106,14 +110,24 @@ def remove_lines(build_dir, files_patterns, patterns):
                 relative_path = os.path.relpath(file_path, build_dir)
                 with open(file_path, 'r') as f:
                     lines = f.readlines()
-                updated_lines = [
-                    line
-                    for line in lines
-                    if not any(re.search(pattern, line) for pattern in patterns)
-                ]
+                updated_lines = []
+                removed = 0
+                for line in lines:
+                    matched = [pattern for pattern in patterns if re.search(pattern, line)]
+                    for pattern in matched:
+                        match_counts[pattern] += 1
+                    if matched:
+                        removed += 1
+                    else:
+                        updated_lines.append(line)
                 with open(file_path, 'w') as f:
                     f.writelines(updated_lines)
-                print(f"Removed lines from: {relative_path}")
+                if removed:
+                    print(f"Removed {removed} line(s) from: {relative_path}")
+
+    for pattern, count in match_counts.items():
+        if not count:
+            print(f"Warning: Pattern {pattern} not found in any of: {', '.join(files_patterns)}")
 
 
 def replace_text(build_dir, files_patterns, replacements):
@@ -147,6 +161,10 @@ def replace_text(build_dir, files_patterns, replacements):
         ```
     """
 
+    # Rules that match nothing are only reported, because a shared configuration
+    # can contain rules that do not apply to every collection.
+    match_counts = {replacement['find']: 0 for replacement in replacements}
+
     for file_pattern in files_patterns:
         full_pattern = os.path.join(build_dir, file_pattern)
         for file_path in glob.glob(full_pattern):
@@ -155,17 +173,23 @@ def replace_text(build_dir, files_patterns, replacements):
                 with open(file_path, 'r') as f:
                     content = f.read()
                 for replacement in replacements:
-                    content = re.sub(
+                    content, count = re.subn(
                         replacement['find'],
                         replacement['replace'],
                         content,
                         flags=re.MULTILINE,
                     )
-                    print(
-                        f"Replaced text {replacement['find']} with {replacement['replace']} in: {relative_path}"
-                    )
+                    if count:
+                        match_counts[replacement['find']] += count
+                        print(
+                            f"Replaced {count}x text {replacement['find']} with {replacement['replace']} in: {relative_path}"
+                        )
                 with open(file_path, 'w') as f:
                     f.write(content)
+
+    for find, count in match_counts.items():
+        if not count:
+            print(f"Warning: Text {find} not found in any of: {', '.join(files_patterns)}")
 
 
 def read_yaml_header(file_path):
